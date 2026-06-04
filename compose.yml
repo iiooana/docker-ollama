@@ -1,0 +1,58 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "97:80"
+    networks:
+      - ai_php_web
+    volumes:
+      - ./code:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+
+
+  ai_extension_website:
+    image: ai_extension_website:latest
+    build:
+      #directory context
+      context: ./build/php
+      #add additional context to yser in docker file with --from=name
+      additional_contexts:
+        resource_code: ./code
+      #build arguments
+      args:
+          PHP_VERSION: "8.4-fpm"
+    expose:
+      - 9000
+    networks:
+      - ai_php_web
+    volumes:
+      - ./code:/var/www/html
+      - ./build/php/php.ini:/usr/local/etc/php/conf.d/php_custom.ini
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    networks:
+      - ai_php_web
+    volumes:
+      - ai_extension_ollama:/root/.ollama
+
+  db_postgres:
+    image: pgvector/pgvector:pg17
+    ports:
+      - "5440:5432"
+    networks:
+      - ai_php_web
+    env_file:
+      - ./prod.env
+
+
+
+
+networks:
+  ai_php_web:
+    driver: bridge
+
+volumes:
+  ai_extension_ollama:
